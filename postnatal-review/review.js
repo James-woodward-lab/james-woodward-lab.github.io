@@ -30,10 +30,7 @@
     return {
       step: 'context',
       shorter: false,
-      place: '',
-      placeOther: '',
-      reasons: [],
-      reasonOther: '',
+      reason: '',
       gestationAtBirth: '',
       ageMode: 'manual',
       birthAt: '',
@@ -105,7 +102,6 @@
     if (!Array.isArray(state.glucoses) || !state.glucoses.length) {
       state.glucoses = [{ time: '', value: '', method: '' }];
     }
-    if (!Array.isArray(state.reasons)) state.reasons = [];
     if (!state.answers) state.answers = {};
     if (!state.multi) state.multi = {};
     if (!state.exam) state.exam = {};
@@ -273,13 +269,6 @@
     if (items.length === 1) return items[0];
     if (items.length === 2) return items[0] + ' and ' + items[1];
     return items.slice(0, -1).join(', ') + ', and ' + items[items.length - 1];
-  }
-
-  function placeLabel(state) {
-    if (state.place === 'postnatal') return 'postnatal ward';
-    if (state.place === 'labour') return 'labour ward';
-    if (state.place === 'other') return (state.placeOther || '').trim() || 'ward';
-    return '';
   }
 
   function obsSentence(state) {
@@ -467,14 +456,8 @@
 
   function examinationText(state, shorter) {
     var lines = [];
-    var place = placeLabel(state);
     var age = ageInHours(state);
-    if (place || age != null) {
-      var opening = 'Reviewed';
-      if (place) opening += ' on the ' + place;
-      if (age != null) opening += ' at ' + shortAge(age) + ' of age';
-      lines.push(opening + '.');
-    }
+    if (age != null) lines.push('Reviewed at ' + shortAge(age) + ' of age.');
     lines.push(obsSentence(state));
     var skipped = [];
     content.EXAM_SYSTEMS.forEach(function (system) {
@@ -557,21 +540,6 @@
    *   5. Results
    * Only explicit answers are written. A No answer never becomes a negative
    * statement, and nothing is counted, classified or interpreted. */
-
-  var REASON_PROSE = {
-    sepsis: 'infection risk',
-    hypoglycaemia: 'hypoglycaemia risk',
-    jaundice: 'jaundice',
-    feeding: 'feeding',
-    breathing: 'breathing',
-    temperature: 'temperature',
-    vomiting: 'vomiting',
-    weight: 'weight',
-    colour: 'colour',
-    concern: 'parental or midwife concern',
-    murmur: 'murmur',
-    anomaly: 'query anomaly'
-  };
 
   var NICE_RISK_KEYS = [
     'gbs-maternal', 'gbs-previous', 'spontaneous-preterm', 'rom-preterm-18', 'rom-term-24',
@@ -662,10 +630,6 @@
     if (age != null) parts.push((born ? 'now ' : '') + shortAge(age) + ' old');
     var sentences = [];
     if (parts.length || state.sex) sentences.push(subject + (parts.length ? (born ? ' ' : ', ') + parts.join(', ') : '') + '.');
-    var reasons = (state.reasons || []).map(function (id) {
-      return id === 'other' ? said(state.reasonOther) : REASON_PROSE[id];
-    }).filter(Boolean);
-    if (reasons.length) sentences.push('Reviewed for ' + joinList(reasons, 'and') + '.');
     return sentences.join(' ');
   }
 
@@ -828,8 +792,14 @@
     return bits.filter(Boolean).join(' ');
   }
 
+  function reasonLine(state) {
+    var reason = said(state.reason);
+    return reason ? ensurePeriod('ATSP ' + reason) : '';
+  }
+
   function reviewText(state, shorter) {
     return cleanLines([
+      reasonLine(state),
       openingLine(state),
       concernLine(state),
       labourLine(state),
@@ -966,8 +936,8 @@
     var gestation = gestationText(state);
     var age = ageInHours(state);
     var left = 'Documentation draft';
-    if (gestation || age != null || placeLabel(state)) {
-      left = [gestation || '', age != null ? shortAge(age) : '', placeLabel(state)].filter(Boolean).join(' · ');
+    if (gestation || age != null) {
+      left = [gestation || '', age != null ? shortAge(age) : ''].filter(Boolean).join(' · ');
     }
     var hypo = boxes.bapm.length
       ? 'Hypoglycaemia items: ' + boxes.bapm.length + ' (' + boxes.bapm.map(function (factor) { return factor.summary; }).join(', ') + ')'
@@ -1016,8 +986,6 @@
   }
 
   function syncVisibility() {
-    show('place-other-wrap', state.place === 'other');
-    show('reason-other-wrap', (state.reasons || []).indexOf('other') !== -1);
     show('mode-other-wrap', state.modeOfBirth === 'other');
     show('age-times', state.ageMode !== 'manual');
     show('age-manual', state.ageMode === 'manual');
@@ -1096,7 +1064,6 @@
     if (!button || !document.getElementById('review-app').contains(button)) return;
     if (button.dataset.step) { go(button.dataset.step); return; }
     if (button.dataset.action) { runAction(button.dataset.action, button); return; }
-    if (button.dataset.reason) { toggleReason(button.dataset.reason); return; }
     if (button.dataset.bind) { toggleBind(button.dataset.bind, button.dataset.value); return; }
     if (button.dataset.answer) { toggleAnswer(button.dataset.answer, button.dataset.value); return; }
     if (button.dataset.multi) { toggleMulti(button.dataset.multi, button.dataset.value); return; }
@@ -1155,14 +1122,6 @@
       persist();
       paint();
     }
-  }
-
-  function toggleReason(id) {
-    var index = state.reasons.indexOf(id);
-    if (index === -1) state.reasons.push(id);
-    else state.reasons.splice(index, 1);
-    persist();
-    paint();
   }
 
   function toggleBind(key, value) {
@@ -1439,15 +1398,8 @@
   function contextHtml() {
     return '<section class="step">' +
       '<p id="context-needed" class="quiet-prompt">Age at review is still needed.</p>' +
-      groupCard('Where and why',
-        half(bindChoices('place', 'Place', content.PLACES)) +
-        '<div id="place-other-wrap" class="half">' + input('placeOther', 'Where', state.placeOther, { wide: true, placeholder: 'For example, recovery' }) + '</div>' +
-        '<div class="field">' + fieldLabel('Reason for review') +
-        '<div class="choices">' + content.REASONS.map(function (reason) {
-          var on = state.reasons.indexOf(reason.id) !== -1;
-          return '<button type="button" class="choice' + (on ? ' is-selected' : '') + '" data-reason="' + reason.id + '">' + esc(reason.label) + '</button>';
-        }).join('') + '</div></div>' +
-        '<div id="reason-other-wrap">' + input('reasonOther', 'Other reason', state.reasonOther, { wide: true }) + '</div>'
+      groupCard('Reason for review',
+        area('reason', 'Asked to see patient (ATSP) for', state.reason, 2)
       ) +
       groupCard('Gestation and age',
         input('gestationAtBirth', 'Gestation at birth (as documented by clinician)', state.gestationAtBirth, { wide: true, placeholder: 'For example, 39+2 or term' }) +

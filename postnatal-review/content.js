@@ -103,28 +103,6 @@
     { id: 'impression', label: 'Impression' }
   ];
 
-  var REASONS = [
-    { id: 'sepsis', label: 'Infection history', step: 'background' },
-    { id: 'hypoglycaemia', label: 'Hypoglycaemia history', step: 'background' },
-    { id: 'jaundice', label: 'Jaundice', step: 'results' },
-    { id: 'feeding', label: 'Feeding', step: 'history' },
-    { id: 'breathing', label: 'Breathing', step: 'examination' },
-    { id: 'temperature', label: 'Temperature', step: 'examination' },
-    { id: 'vomiting', label: 'Vomiting', step: 'history' },
-    { id: 'weight', label: 'Weight', step: 'context' },
-    { id: 'colour', label: 'Colour', step: 'examination' },
-    { id: 'concern', label: 'Parental or midwife concern', step: 'history' },
-    { id: 'murmur', label: 'Murmur', step: 'examination' },
-    { id: 'anomaly', label: 'Anomaly query', step: 'examination' },
-    { id: 'other', label: 'Other', step: 'context' }
-  ];
-
-  var PLACES = [
-    { value: 'postnatal', label: 'Postnatal ward' },
-    { value: 'labour', label: 'Labour ward' },
-    { value: 'other', label: 'Other' }
-  ];
-
   var MODES = [
     { value: 'svd', label: 'Normal vaginal birth' },
     { value: 'instrumental', label: 'Instrumental' },
@@ -763,8 +741,6 @@
     FACTORS: FACTORS,
     NICE_DOC: NICE_DOC,
     STEPS: STEPS,
-    REASONS: REASONS,
-    PLACES: PLACES,
     MODES: MODES,
     DIAGNOSES: DIAGNOSES,
     PLAN_PHRASES: PLAN_PHRASES,

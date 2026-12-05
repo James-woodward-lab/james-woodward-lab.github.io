@@ -922,3 +922,39 @@ body.postnatal-review-app:not(.postnatal-daily-review-app) .exam-row.is-settled 
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);
 }
+
+/* Postnatal review (not the daily review): note pinned beside the form on wide screens */
+@media (min-width: 1000px) {
+  body.postnatal-review-app:not(.postnatal-daily-review-app) .review-shell {
+    max-width: 96rem;
+  }
+
+  body.postnatal-review-app:not(.postnatal-daily-review-app) .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 32rem);
+    column-gap: var(--sp-5);
+    align-items: start;
+  }
+
+  body.postnatal-review-app:not(.postnatal-daily-review-app) .step-bar,
+  body.postnatal-review-app:not(.postnatal-daily-review-app) #step-panel {
+    grid-column: 1;
+  }
+
+  body.postnatal-review-app:not(.postnatal-daily-review-app) .note-panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 12px;
+    margin-top: 0;
+    padding: 0 4px 12px 0;
+    border-top: 0;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  body.postnatal-review-app:not(.postnatal-daily-review-app) .note-panel-head {
+    padding-right: 48px;
+  }
+}

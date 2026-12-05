@@ -11,7 +11,7 @@ var review = require('./review.js');
 
 function sample() {
   return {
-    place: 'postnatal',
+    reason: 'infection risk',
     gestationAtBirth: '39+2',
     ageMode: 'manual',
     ageHours: '18',
@@ -31,7 +31,6 @@ function sample() {
     stools: 'meconium',
     urine: 'passed',
     parentalConcern: 'none',
-    reasons: ['sepsis'],
     exam: {
       general: { status: 'nad', note: '', choices: {} },
       respiratory: { status: 'nad', note: '', choices: {} },
@@ -51,7 +50,9 @@ function sample() {
 var boxes = review.buildBoxes(sample());
 
 var reviewLines = boxes.review.split('\n');
-assert.strictEqual(reviewLines[0], 'Infant born at 39+2 weeks by SVD, now 18 hours old. Reviewed for infection risk.', 'the review opens with the baby and the reason for review');
+assert.strictEqual(reviewLines[0], 'ATSP infection risk.', 'the review opens with the reason for review');
+reviewLines.shift();
+assert.strictEqual(reviewLines[0], 'Infant born at 39+2 weeks by SVD, now 18 hours old.', 'the baby follows the reason for review');
 assert.strictEqual(boxes.review.indexOf('Gestation at birth'), -1, 'Gestation at birth wording is removed');
 assert.strictEqual(reviewLines[1], 'No parental concern.', 'concern follows the opening');
 assert.strictEqual(reviewLines[2], 'ROM 26 hours before birth.', 'labour follows the presenting history');
@@ -76,7 +77,8 @@ assert.strictEqual(boxes.redCount, 0, 'sample has no red flags');
 assert.strictEqual(boxes.otherCount, 2, 'GBS and term rupture count as two other factors');
 assert.ok(!('framework' in boxes), 'framework management sentence is not returned');
 
-assert.ok(boxes.examination.indexOf('postnatal ward') !== -1, 'place is in the examination');
+assert.ok(boxes.examination.indexOf('Reviewed at 18 hours of age.') !== -1, 'age opens the examination');
+assert.strictEqual(boxes.examination.indexOf('ward'), -1, 'place is no longer written');
 assert.ok(boxes.examination.indexOf('Temp 36.8\u00B0C, HR 138, RR 48, SpO2 99% in air.') !== -1, 'observations are transcribed as entered on one line');
 assert.ok(boxes.examination.indexOf('Not examined: skin.') !== -1, 'skipped systems are written');
 assert.strictEqual(boxes.examination.indexOf('pyrexial'), -1, 'observation adjectives are not invented');
@@ -159,7 +161,6 @@ assert.strictEqual(review.buildBoxes({ obs: { hr: '180', temp: '38.4' } }).other
 assert.strictEqual(jaundiceYoung.examination.indexOf('NICE'), -1, 'exam findings do not auto-tag NICE');
 
 var abnormal = review.buildBoxes({
-  place: 'labour',
   ageMode: 'manual',
   ageHours: '6',
   exam: {
@@ -334,7 +335,7 @@ var full = review.buildBoxes({
   centile: '9',
   ageMode: 'manual',
   ageHours: '18',
-  reasons: ['sepsis', 'feeding'],
+  reason: 'sleepy, reluctant to feed',
   historyNote: 'Sleepy overnight',
   parentalConcern: 'concerned',
   parentalWords: 'not waking for feeds',
@@ -352,7 +353,8 @@ var full = review.buildBoxes({
   multi: { sinceBirth: ['jitteriness'] }
 }).review.split('\n');
 assert.deepStrictEqual(full, [
-  'Male infant born at 39+2 weeks by instrumental delivery, birth weight 9th centile, now 18 hours old. Reviewed for infection risk and feeding.',
+  'ATSP sleepy, reluctant to feed.',
+  'Male infant born at 39+2 weeks by instrumental delivery, birth weight 9th centile, now 18 hours old.',
   'Sleepy overnight. Parents concerned: not waking for feeds. No midwife concern.',
   'ROM 20 hours before birth, maternal intrapartum pyrexia, intrapartum antibiotics given, first dose 2 hours before birth. Meconium-stained liquor.',
   'NICE risk factors: maternal GBS colonisation, bacteriuria or infection this pregnancy.',
