@@ -31,6 +31,8 @@
       step: 'context',
       shorter: false,
       reason: '',
+      sepsisRisk: '',
+      hypoRisk: '',
       gestationAtBirth: '',
       ageMode: 'manual',
       birthAt: '',
@@ -222,10 +224,8 @@
       if (!byId[id] || found[id]) return;
       found[id] = byId[id];
     }
-    if (state.answers['gbs-maternal'] === 'yes' || state.answers['gbs-previous'] === 'yes') add('gbs');
     [
-      'sibling-infection', 'spontaneous-preterm', 'rom-preterm-18', 'rom-term-24',
-      'maternal-sepsis', 'chorio', 'cpr', 'ventilation', 'idm', 'beta-blocker', 'sga', 'wasted',
+      'cpr', 'ventilation',
       'apnoea', 'seizures', 'shock', 'altered-behaviour', 'altered-tone', 'feed-refusal',
       'feed-intolerance', 'abnormal-hr', 'resp-distress', 'hypoxia', 'pphn', 'jaundice-24h',
       'encephalopathy', 'temp-abnormal', 'bleeding-coag', 'altered-glucose', 'metabolic-acidosis'
@@ -541,10 +541,6 @@
    * Only explicit answers are written. A No answer never becomes a negative
    * statement, and nothing is counted, classified or interpreted. */
 
-  var NICE_RISK_KEYS = [
-    'gbs-maternal', 'gbs-previous', 'spontaneous-preterm', 'rom-preterm-18', 'rom-term-24',
-    'maternal-sepsis', 'chorio'
-  ];
   var NICE_RED_HISTORY_KEYS = ['apnoea', 'seizures', 'cpr', 'ventilation', 'shock'];
   var NICE_INDICATOR_KEYS = [
     'altered-behaviour', 'altered-tone', 'feed-refusal', 'feed-intolerance', 'abnormal-hr',
@@ -552,17 +548,6 @@
     'bleeding-coag', 'altered-glucose', 'metabolic-acidosis'
   ];
 
-  var HYPO_PROSE = [
-    ['idm', 'maternal diabetes'],
-    ['beta-blocker', 'maternal beta-blocker in the third trimester or at birth'],
-    ['sga', 'birth weight on or under the 2nd centile'],
-    ['wasted', 'clinically wasted'],
-    ['local-hypothermia', 'hypothermia'],
-    ['local-acidosis', 'perinatal acidosis'],
-    ['local-polycythaemia', 'polycythaemia'],
-    ['local-family', 'family history of a hypoglycaemia disorder'],
-    ['local-sepsis', 'suspected or confirmed early-onset infection']
-  ];
 
   function said(text) {
     return String(text || '').trim();
@@ -679,19 +664,16 @@
   }
 
   function infectionRiskLine(state) {
+    var risk = said(state.sepsisRisk);
     return [
-      niceSentence('risk factors', niceItems(NICE_RISK_KEYS, state)),
-      niceSentence('red flag', niceItems(['sibling-infection'], state)),
+      risk ? ensurePeriod('Risk factors for sepsis: ' + risk) : '',
       kaiserSentence(state)
     ].filter(Boolean).join(' ');
   }
 
   function hypoglycaemiaLine(state) {
-    var items = HYPO_PROSE.filter(function (pair) {
-      return state.answers[pair[0]] === 'yes';
-    }).map(function (pair) { return pair[1]; });
-    if (!items.length) return '';
-    return 'Hypoglycaemia risk factors: ' + listJoin(items) + '.';
+    var risk = said(state.hypoRisk);
+    return risk ? ensurePeriod('Risk factors for hypoglycaemia: ' + risk) : '';
   }
 
   function feedingSentence(state, shorter) {
@@ -824,8 +806,7 @@
       all: ['Examination', examination, '', 'Discussion', discussion, '', 'Review', review].join('\n').trim(),
       factors: factors,
       redCount: factors.filter(function (factor) { return factor.kind === 'ng195-red'; }).length,
-      otherCount: factors.filter(function (factor) { return factor.kind === 'ng195-other'; }).length,
-      bapm: factors.filter(function (factor) { return factor.kind === 'bapm'; })
+      otherCount: factors.filter(function (factor) { return factor.kind === 'ng195-other'; }).length
     };
   }
 
@@ -939,12 +920,9 @@
     if (gestation || age != null) {
       left = [gestation || '', age != null ? shortAge(age) : ''].filter(Boolean).join(' · ');
     }
-    var hypo = boxes.bapm.length
-      ? 'Hypoglycaemia items: ' + boxes.bapm.length + ' (' + boxes.bapm.map(function (factor) { return factor.summary; }).join(', ') + ')'
-      : 'No BAPM hypoglycaemia items selected';
     el.innerHTML = '<p class="status-main"><strong>' + esc(left) + '</strong>' +
       '<span>NICE: ' + boxes.redCount + ' red flag' + (boxes.redCount === 1 ? '' : 's') + ', ' + boxes.otherCount + ' other</span>' +
-      '<span>' + esc(hypo) + '</span></p>' +
+      '</p>' +
       '<p class="status-count-note">Counts selected findings only. Not a risk score or management recommendation.</p>';
   }
 
@@ -1422,7 +1400,8 @@
           { value: 'female', label: 'Female' },
           { value: 'male', label: 'Male' },
           { value: 'other', label: 'Other or not recorded' }
-        ])
+        ]) +
+        half(input('centile', 'Birth weight centile, if documented', state.centile, { placeholder: '9th' }))
       ) +
       '</section>';
   }
@@ -1443,34 +1422,14 @@
         yn('shoulder', 'Shoulder dystocia', 'Yes', 'No') +
         area('backgroundNote', 'Other relevant history', state.backgroundNote, 4)
       ) +
-      groupCard('NICE Box 1: early-onset infection risk factors',
-        '<h3 class="group-subhead">Red-flag risk factor</h3>' +
-        yn('sibling-infection', 'Suspected or confirmed infection in another baby of a multiple pregnancy', 'Yes', 'No') +
-        '<h3 class="group-subhead">Other risk factors</h3>' +
-        yn('gbs-previous', 'Invasive group B streptococcal infection in a previous baby', 'Yes', 'No') +
-        yn('gbs-maternal', 'Maternal group B streptococcal colonisation, bacteriuria, or infection in this pregnancy', 'Yes', 'No') +
-        yn('spontaneous-preterm', 'Preterm birth following spontaneous labour before 37 weeks', 'Yes', 'No') +
-        yn('rom-preterm-18', 'Confirmed rupture of membranes for more than 18 hours before a preterm birth', 'Yes', 'No') +
-        yn('rom-term-24', 'Confirmed rupture of membranes for more than 24 hours before a term birth', 'Yes', 'No') +
-        yn('maternal-sepsis', 'Suspected or confirmed maternal sepsis in the intrapartum or early postpartum period', 'Yes', 'No') +
-        yn('chorio', 'Suspected or confirmed chorioamnionitis', 'Yes', 'No')
+      groupCard('Risk factors',
+        area('sepsisRisk', 'Sepsis', state.sepsisRisk, 3) +
+        area('hypoRisk', 'Hypoglycaemia', state.hypoRisk, 3)
       ) +
       groupCard('Kaiser Permanente values',
         content.KAISER.map(function (option) {
           return '<label class="field">' + fieldLabel(option.label) + '<input data-kaiser="' + option.id + '" value="' + esc(state.kaiser[option.id] || '') + '" autocomplete="off"></label>';
         }).join('')
-      ) +
-      groupCard('Documented hypoglycaemia-related history',
-        yn('idm', 'Mother with diabetes, including gestational', 'Yes', 'No', 'bapm') +
-        yn('beta-blocker', 'Beta-blocker in the third trimester or at birth', 'Yes', 'No', 'bapm') +
-        yn('sga', 'Birth weight on or under the 2nd centile', 'Yes', 'No', 'bapm') +
-        yn('wasted', 'Clinically wasted', 'Yes', 'No', 'bapm') +
-        half(input('centile', 'Centile, if documented', state.centile, { placeholder: '9th' })) +
-        yn('local-hypothermia', 'Hypothermia', 'Yes', 'No', 'local') +
-        yn('local-acidosis', 'Perinatal acidosis', 'Yes', 'No', 'local') +
-        yn('local-polycythaemia', 'Polycythaemia', 'Yes', 'No', 'local') +
-        yn('local-family', 'Family history of a hypoglycaemia disorder', 'Yes', 'No', 'local') +
-        yn('local-sepsis', 'Suspected or confirmed early-onset infection', 'Yes', 'No', 'local')
       ) +
       '</section>';
   }

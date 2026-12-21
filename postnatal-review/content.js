@@ -19,13 +19,6 @@
   /* Counts documented selections only. Do not infer factors from observation
    * values, gestation free text, gas numbers, or glucose numbers. */
   var FACTORS = [
-    { id: 'sibling-infection', kind: 'ng195-red', box: 'risk', summary: 'infection in another baby of a multiple pregnancy' },
-    { id: 'gbs', kind: 'ng195-other', box: 'risk', summary: 'group B streptococcus' },
-    { id: 'spontaneous-preterm', kind: 'ng195-other', box: 'risk', summary: 'preterm birth after spontaneous labour' },
-    { id: 'rom-preterm-18', kind: 'ng195-other', box: 'risk', summary: 'prolonged rupture of membranes' },
-    { id: 'rom-term-24', kind: 'ng195-other', box: 'risk', summary: 'prolonged rupture of membranes' },
-    { id: 'maternal-sepsis', kind: 'ng195-other', box: 'risk', summary: 'maternal sepsis' },
-    { id: 'chorio', kind: 'ng195-other', box: 'risk', summary: 'chorioamnionitis' },
     { id: 'cpr', kind: 'ng195-red', box: 'indicator', summary: 'cardiopulmonary resuscitation' },
     { id: 'ventilation', kind: 'ng195-red', box: 'indicator', summary: 'mechanical ventilation' },
     { id: 'apnoea', kind: 'ng195-red', box: 'indicator', summary: 'apnoea' },
@@ -45,10 +38,6 @@
     { id: 'bleeding-coag', kind: 'ng195-other', box: 'indicator', summary: 'bleeding, thrombocytopenia, or coagulopathy' },
     { id: 'altered-glucose', kind: 'ng195-other', box: 'indicator', summary: 'altered glucose' },
     { id: 'metabolic-acidosis', kind: 'ng195-other', box: 'indicator', summary: 'metabolic acidosis' },
-    { id: 'idm', kind: 'bapm', box: 'hypo', summary: 'maternal diabetes' },
-    { id: 'beta-blocker', kind: 'bapm', box: 'hypo', summary: 'maternal beta-blocker' },
-    { id: 'sga', kind: 'bapm', box: 'hypo', summary: 'birth weight on or under the 2nd centile' },
-    { id: 'wasted', kind: 'bapm', box: 'hypo', summary: 'clinical wasting' }
   ];
 
   /* UI captions for documented NICE categories. */
@@ -63,14 +52,6 @@
   /* NICE NG195 items: `kind` styles the Yes button; `short` is the wording
    * written into the note when the clinician answers Yes. */
   var NICE_DOC = {
-    'gbs-maternal': { kind: 'ng195', short: 'maternal GBS colonisation, bacteriuria or infection this pregnancy' },
-    'gbs-previous': { kind: 'ng195', short: 'invasive GBS infection in a previous baby' },
-    'spontaneous-preterm': { kind: 'ng195', short: 'preterm birth after spontaneous labour' },
-    'rom-preterm-18': { kind: 'ng195', short: 'confirmed ROM >18 hours before preterm birth' },
-    'rom-term-24': { kind: 'ng195', short: 'confirmed ROM >24 hours before term birth' },
-    'maternal-sepsis': { kind: 'ng195', short: 'suspected or confirmed maternal sepsis' },
-    chorio: { kind: 'ng195', short: 'suspected or confirmed chorioamnionitis' },
-    'sibling-infection': { kind: 'red', short: 'suspected or confirmed infection in another baby of this multiple pregnancy' },
     cpr: { kind: 'red', short: 'needed CPR' },
     ventilation: { kind: 'red', short: 'needed mechanical ventilation' },
     apnoea: { kind: 'red', short: 'apnoea' },

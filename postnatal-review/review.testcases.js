@@ -17,11 +17,8 @@ function sample() {
     ageHours: '18',
     modeOfBirth: 'svd',
     romHours: '26',
+    sepsisRisk: 'maternal GBS, ROM 26 hours',
     answers: {
-      'rom-term-24': 'yes',
-      'gbs-maternal': 'yes',
-      chorio: 'no',
-      'maternal-sepsis': 'no',
       fever: 'no'
     },
     feedMode: 'breast',
@@ -56,7 +53,7 @@ assert.strictEqual(reviewLines[0], 'Infant born at 39+2 weeks by SVD, now 18 hou
 assert.strictEqual(boxes.review.indexOf('Gestation at birth'), -1, 'Gestation at birth wording is removed');
 assert.strictEqual(reviewLines[1], 'No parental concern.', 'concern follows the opening');
 assert.strictEqual(reviewLines[2], 'ROM 26 hours before birth.', 'labour follows the presenting history');
-assert.strictEqual(reviewLines[3], 'NICE risk factors: maternal GBS colonisation, bacteriuria or infection this pregnancy; confirmed ROM >24 hours before term birth.', 'NICE risk factors follow labour, named once');
+assert.strictEqual(reviewLines[3], 'Risk factors for sepsis: maternal GBS, ROM 26 hours.', 'typed sepsis risk factors follow labour');
 assert.strictEqual(reviewLines[4], 'Breastfeeding every 2 to 3 hours, effective latch, no vomiting or feed refusal. Meconium passed, urine passed.', 'feeding and output share the since-birth line');
 assert.strictEqual(reviewLines[5], 'Glucose 3.4 mmol/L at 16:00 (blood gas). No bilirubin sent.', 'results close the review');
 assert.strictEqual(boxes.review.indexOf('BG:'), -1, 'no BG tag');
@@ -74,7 +71,7 @@ assert.strictEqual(boxes.discussion.indexOf('Examination normal'), -1, 'discussi
 assert.ok(boxes.discussion.indexOf('Impression: Well baby.') !== -1, 'clinician impression is transcribed');
 assert.ok(boxes.discussion.indexOf('No antibiotics.') !== -1, 'antibiotic choice is transcribed');
 assert.strictEqual(boxes.redCount, 0, 'sample has no red flags');
-assert.strictEqual(boxes.otherCount, 2, 'GBS and term rupture count as two other factors');
+assert.strictEqual(boxes.otherCount, 0, 'typed risk factors are not counted');
 assert.ok(!('framework' in boxes), 'framework management sentence is not returned');
 
 assert.ok(boxes.examination.indexOf('Reviewed at 18 hours of age.') !== -1, 'age opens the examination');
@@ -117,10 +114,6 @@ assert.strictEqual(typeof review.isPreterm, 'undefined', 'isPreterm is removed')
 assert.strictEqual(typeof review.romSuggestion, 'undefined', 'romSuggestion is removed');
 
 assert.strictEqual(review.buildBoxes({ answers: { cpr: 'yes' } }).redCount, 1, 'explicit CPR counts as one red flag');
-assert.strictEqual(review.buildBoxes({ answers: { 'gbs-maternal': 'yes', 'gbs-previous': 'yes' } }).otherCount, 1, 'the two GBS questions count as one factor');
-assert.strictEqual(review.buildBoxes({
-  answers: { 'spontaneous-preterm': 'yes', chorio: 'yes' }
-}).otherCount, 2, 'two ordinary factors count separately');
 assert.ok(review.buildBoxes({
   exam: { respiratory: { status: '', note: '', choices: { grunting: 'yes' } } }
 }).factors.some(function (factor) { return factor.id === 'resp-distress'; }), 'explicit grunting counts as respiratory distress');
@@ -132,16 +125,9 @@ var migrated = review.normalize({ gestationWeeks: '39', gestationDays: '2' });
 assert.strictEqual(migrated.gestationAtBirth, '39+2', 'old numeric drafts migrate to free text');
 assert.strictEqual(migrated.gestationWeeks, undefined, 'numeric weeks are not kept as active state');
 
-var pretermButton = review.buildBoxes({ answers: { 'spontaneous-preterm': 'yes' } });
-assert.strictEqual(pretermButton.review, 'NICE risk factors: preterm birth after spontaneous labour.', 'explicit preterm button is written once under its NICE category');
-
-var unsetNice = review.buildBoxes({ answers: { 'gbs-maternal': 'no' } });
-assert.strictEqual(unsetNice.review.indexOf('NICE'), -1, 'a No answer does not create a NICE label');
-assert.strictEqual(unsetNice.review.indexOf('No maternal GBS'), -1, 'negative findings are not auto-generated from No');
-
-var sibling = review.buildBoxes({ answers: { 'sibling-infection': 'yes' } });
-assert.ok(sibling.review.indexOf('NICE red flag: suspected or confirmed infection in another baby of this multiple pregnancy.') !== -1, 'sibling infection NICE red-flag label follows an explicit yes');
-assert.strictEqual(sibling.redCount, 1, 'sibling infection counts as one red-flag risk factor');
+assert.strictEqual(review.buildBoxes({ hypoRisk: 'IDM, SGA' }).review, 'Risk factors for hypoglycaemia: IDM, SGA.', 'typed hypoglycaemia risk factors are written with their title');
+assert.strictEqual(review.buildBoxes({ sepsisRisk: 'none' }).review, 'Risk factors for sepsis: none.', 'whatever is typed is written, including none');
+assert.strictEqual(review.buildBoxes({ answers: { 'gbs-maternal': 'yes', idm: 'yes' } }).review, '', 'old tick-box answers no longer write anything');
 
 var cpr = review.buildBoxes({ answers: { cpr: 'yes' } });
 assert.ok(cpr.review.indexOf('NICE red flags: needed CPR.') !== -1, 'CPR uses the red-flag documentation label');
@@ -210,7 +196,7 @@ assert.strictEqual(effort.examination.indexOf('NICE'), -1, 'exam findings do not
 assert.ok(review.buildBoxes({ exam: { respiratory: { status: '', note: '', choices: { wob: 'none', grunting: 'no' } } } }).examination.indexOf('No increased WOB or grunting.') !== -1, 'repeated "no" is folded');
 
 assert.ok(!/start antibiotics/i.test(review.buildBoxes({ answers: { cpr: 'yes' } }).discussion), 'the note does not recommend starting antibiotics');
-assert.ok(!/without waiting for results/i.test(review.buildBoxes({ answers: { cpr: 'yes', chorio: 'yes' } }).discussion), 'threshold management sentences are gone');
+assert.ok(!/without waiting for results/i.test(review.buildBoxes({ answers: { cpr: 'yes' } }).discussion), 'threshold management sentences are gone');
 assert.ok(!/increased risk/i.test(review.buildBoxes({ answers: { cpr: 'yes' } }).all), 'increased-risk language is gone');
 
 var kaiser = review.buildBoxes({
@@ -342,7 +328,9 @@ var full = review.buildBoxes({
   midwifeConcern: 'no',
   romHours: '20',
   iapTiming: '2 hours before birth',
-  answers: { fever: 'yes', iap: 'given', meconium: 'yes', 'gbs-maternal': 'yes', idm: 'yes', apnoea: 'yes', 'feed-refusal': 'yes', topUps: 'yes' },
+  sepsisRisk: 'maternal GBS',
+  hypoRisk: 'maternal diabetes',
+  answers: { fever: 'yes', iap: 'given', meconium: 'yes', apnoea: 'yes', 'feed-refusal': 'yes', topUps: 'yes' },
   feedMode: 'breast',
   feedDuration: '5 minutes',
   feedFrequency: 'every 3 hours',
@@ -357,8 +345,8 @@ assert.deepStrictEqual(full, [
   'Male infant born at 39+2 weeks by instrumental delivery, birth weight 9th centile, now 18 hours old.',
   'Sleepy overnight. Parents concerned: not waking for feeds. No midwife concern.',
   'ROM 20 hours before birth, maternal intrapartum pyrexia, intrapartum antibiotics given, first dose 2 hours before birth. Meconium-stained liquor.',
-  'NICE risk factors: maternal GBS colonisation, bacteriuria or infection this pregnancy.',
-  'Hypoglycaemia risk factors: maternal diabetes.',
+  'Risk factors for sepsis: maternal GBS.',
+  'Risk factors for hypoglycaemia: maternal diabetes.',
   'Breastfeeding 5 minutes every 3 hours, top-ups 15 ml. Meconium passed x2, urine passed.',
   'NICE red flags: apnoea. NICE clinical indicators: feeding difficulties. Jitteriness since birth.'
 ], 'the review follows the clinical narrative order');
